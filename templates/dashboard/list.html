@@ -1,0 +1,208 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<!-- Hero Section: Daily Focus -->
+<div class="row mb-5 animate-fade-in" style="animation-delay: 0.1s;">
+    <div class="col-12">
+        <div class="focus-hero shadow-2xl py-5 px-5" style="border-radius: 40px;">
+            <div class="row align-items-center">
+                <div class="col-lg-12">
+                    <div class="d-flex justify-content-between align-items-start mb-4">
+                        <div>
+                            <span class="badge bg-primary bg-opacity-20 text-primary mb-3 px-3 py-2 rounded-pill fw-bold" style="border: 1px solid rgba(99, 102, 241, 0.3);">
+                                <i class="bi bi-calendar3 me-1"></i> TODAY'S MISSION
+                            </span>
+                            <h1 class="display-4 fw-bold mb-2 tracking-tight text-white">Keep the momentum,<br><span class="text-primary">{{ user.username }}.</span></h1>
+                        </div>
+                        <div class="text-end">
+                            <div class="display-4 fw-bold text-white mb-0">{{ daily_topics.count|add:daily_subtasks.count }}</div>
+                            <p class="text-uppercase tracking-widest extra-small opacity-50 m-0">Tasks Remaining</p>
+                        </div>
+                    </div>
+                    
+                    <div class="row g-4 mt-2">
+                        {% for topic in daily_topics %}
+                        <div class="col-md-4">
+                            <div class="glass-card bg-white bg-opacity-10 border-white border-opacity-10 p-3 task-item d-flex align-items-center">
+                                <div class="bg-primary rounded-circle p-2 me-3 shadow-lg">
+                                    <i class="bi bi-book text-white small"></i>
+                                </div>
+                                <div class="flex-grow-1 overflow-hidden">
+                                    <div class="fw-bold small text-truncate">{{ topic.title }}</div>
+                                    <div class="extra-small opacity-50">{{ topic.subject.name }}</div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                        
+                        {% for subtask in daily_subtasks %}
+                        <div class="col-md-4">
+                            <div class="glass-card bg-white bg-opacity-10 border-white border-opacity-10 p-3 task-item">
+                                <form action="{% url 'subtask-complete' subtask.pk %}" method="post" class="d-flex align-items-center m-0">
+                                    {% csrf_token %}
+                                    <input class="form-check-input bg-transparent border-white border-opacity-25" type="checkbox" onChange="this.form.submit()" {% if subtask.is_completed %}checked{% endif %}>
+                                    <div class="ms-3 flex-grow-1 overflow-hidden">
+                                        <div class="fw-bold small text-truncate {% if subtask.is_completed %}text-decoration-line-through opacity-50{% endif %}">{{ subtask.title }}</div>
+                                        <div class="extra-small opacity-50">{{ subtask.subject.name }}</div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                        {% endfor %}
+                        
+                        {% if not daily_topics and not daily_subtasks %}
+                        <div class="col-12">
+                            <div class="alert bg-white bg-opacity-5 border-0 text-white opacity-75 d-inline-block rounded-4 px-4">
+                                <i class="bi bi-stars me-2"></i> Your schedule is clear! Take a well-deserved break or start a new subject.
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Curriculum Section -->
+<div class="d-flex justify-content-between align-items-center mb-5 animate-fade-in" style="animation-delay: 0.2s;">
+    <div>
+        <h2 class="fw-bold mb-1">My Learning Space</h2>
+        <p class="text-muted m-0">Select a module to continue your study journey.</p>
+    </div>
+    <div class="d-flex gap-3">
+        <button class="btn btn-glass px-4 rounded-pill" data-bs-toggle="modal" data-bs-target="#subtaskModal">
+            <i class="bi bi-journal-plus me-2"></i>Add Task
+        </button>
+        <button class="btn btn-premium px-4 rounded-pill shadow-lg" data-bs-toggle="modal" data-bs-target="#subjectModal">
+            <i class="bi bi-folder-plus me-2"></i>New Subject
+        </button>
+    </div>
+</div>
+
+<div class="row animate-fade-in" style="animation-delay: 0.3s;">
+    {% for subject in subjects %}
+    <div class="col-lg-4 col-md-6 mb-4">
+        <div class="clickable-card position-relative h-100">
+            <!-- Invisible overlay link to make whole card clickable -->
+            <a href="{% url 'subject-detail' subject.pk %}" class="stretched-link z-1"></a>
+            
+            <div class="glass-card h-100 p-4 subject-card">
+                <div class="d-flex justify-content-between align-items-start mb-4">
+                    <div class="bg-primary bg-opacity-10 p-3 rounded-4">
+                        <i class="bi bi-{{ subject.icon_type }} text-primary fs-3"></i>
+                    </div>
+                    <!-- Keep dropdown above stretched link -->
+                    <div class="dropdown z-3 position-relative">
+                        <button class="btn btn-link text-muted p-0" data-bs-toggle="dropdown">
+                            <i class="bi bi-three-dots-vertical fs-5"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-xl border-0 rounded-4 p-2">
+                            <li><a class="dropdown-item rounded-3 py-2" href="#"><i class="bi bi-pencil-square me-2"></i>Edit</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item rounded-3 py-2 text-danger" href="#"><i class="bi bi-trash3 me-2"></i>Delete</a></li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <h4 class="fw-bold mb-2 subject-title">{{ subject.name }}</h4>
+                <p class="text-muted small mb-4 line-clamp-2" style="height: 40px;">{{ subject.description|default:"Start building your knowledge foundation here." }}</p>
+                
+                <div class="progress-container mb-4">
+                    <div class="d-flex justify-content-between align-items-end mb-2">
+                        <span class="text-uppercase small fw-bold text-muted" style="font-size: 10px; letter-spacing: 1px;">Mastery</span>
+                        <span class="fw-bold text-primary">{{ subject.progress_percentage }}%</span>
+                    </div>
+                    <div class="progress" style="height: 8px;">
+                        <div class="progress-bar" role="progressbar" style="width: {{ subject.progress_percentage }}%"></div>
+                    </div>
+                </div>
+                
+                <div class="d-flex justify-content-between align-items-center mt-auto pt-2">
+                    <div class="d-flex gap-2">
+                        <span class="badge bg-light text-muted fw-normal rounded-pill px-3 py-2">
+                            <i class="bi bi-stack me-1"></i> {{ subject.topics.count }} Topics
+                        </span>
+                    </div>
+                    <span class="text-primary fw-bold extra-small">
+                        OPEN <i class="bi bi-chevron-right ms-1"></i>
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12 text-center py-5">
+        <div class="glass-card p-5 d-inline-block border-0 shadow-lg" style="max-width: 500px; border-radius: 40px;">
+            <div class="bg-primary bg-opacity-10 p-4 rounded-circle d-inline-block mb-4">
+                <i class="bi bi-journal-x display-4 text-primary"></i>
+            </div>
+            <h3 class="fw-bold">Empty Workspace</h3>
+            <p class="text-muted mb-4">Create your first subject module to start tracking progress.</p>
+            <button class="btn btn-premium px-5 py-3 rounded-pill" data-bs-toggle="modal" data-bs-target="#subjectModal">Create Subject</button>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Modals same as before... -->
+<div class="modal fade" id="subjectModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-card border-0 p-3">
+            <div class="modal-header border-0 pb-0">
+                <h4 class="modal-title fw-bold">New Subject</h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <form action="{% url 'subject-add' %}" method="post">
+                    {% csrf_token %}
+                    {% for field in subject_form %}
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold text-uppercase text-muted">{{ field.label }}</label>
+                        {{ field }}
+                    </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-premium w-100 py-3 mt-2 rounded-pill">Create Module</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="subtaskModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-card border-0 p-3">
+            <div class="modal-header border-0 pb-0">
+                <h4 class="modal-title fw-bold">Daily Task</h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <form action="{% url 'subtask-add' %}" method="post">
+                    {% csrf_token %}
+                    {% for field in subtask_form %}
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold text-uppercase text-muted">{{ field.label }}</label>
+                        {{ field }}
+                    </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-premium w-100 py-3 mt-2 rounded-pill">Add to Schedule</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .extra-small { font-size: 0.7rem; }
+    .tracking-tight { letter-spacing: -1.5px; }
+    .subject-card {
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .clickable-card:hover .subject-card {
+        transform: translateY(-8px);
+        box-shadow: 0 20px 40px rgba(0,0,0,0.1) !important;
+        background: white !important;
+    }
+</style>
+
+{% endblock %}
